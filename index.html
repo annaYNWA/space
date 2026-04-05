@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forward, to the Moon</title>
+
+    <!-- ============================================
+         БЛОК 1: ШРИФТЫ
+         Подключаем красивый «комиксный» шрифт Bangers
+         от Google Fonts
+         ============================================ -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bangers&display=swap');
+
+        /* ============================================
+           БЛОК 2: СБРОС СТИЛЕЙ
+           Убираем стандартные отступы браузера,
+           чтобы всё выглядело одинаково везде
+           ============================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* ============================================
+           БЛОК 3: ОСНОВА СТРАНИЦЫ
+           Чёрный фон, элементы выстраиваются
+           в колонку по центру
+           ============================================ */
+        body {
+            background: #000;
+            min-height: 100vh;
+            overflow: hidden;          /* убираем прокрутку */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-family: 'Bangers', cursive;
+        }
+
+        /* ============================================
+           БЛОК 4: ЗВЁЗДЫ
+           .stars       — контейнер на весь экран
+           .star         — одна звезда (создаётся в JS)
+           @keyframes twinkle — анимация мерцания
+           ============================================ */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;      /* звёзды не мешают кликам */
+            z-index: 0;
+        }
+
+        .star {
+            position: absolute;
+            background: #fff;
+            border-radius: 50%;
+            animation: twinkle var(--duration) ease-in-out infinite alternate;
+        }
+
+        @keyframes twinkle {
+            0%   { opacity: 0.1; transform: scale(0.8); }
+            100% { opacity: 1;   transform: scale(1.2); }
+        }
+
+        /* ============================================
+           БЛОК 5: ЛУНА — КОНТЕЙНЕР
+           Обёртка для луны, отвечает за позицию
+           и курсор-указатель
+           ============================================ */
+        .moon-container {
+            position: relative;
+            z-index: 1;
+            margin-top: 40px;
+            cursor: pointer;           /* рука при наведении */
+        }
+
+        /* ============================================
+           БЛОК 6: ЛУНА — ВИЗУАЛ
+           Сам круг луны: градиенты, свечение,
+           внутренняя тень для объёма.
+           При наведении — вращение 360°.
+           ============================================ */
+        .moon {
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            background:
+                radial-gradient(circle at 30% 25%, rgba(255,255,255,0.25) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, #e8e8e8, #c0c0c0 40%, #909090 70%, #606060 100%);
+            box-shadow:
+                0 0 60px 25px rgba(255, 255, 255, 0.15),   /* внешнее свечение */
+                0 0 120px 50px rgba(200, 200, 200, 0.08),
+                inset -30px -25px 50px rgba(0, 0, 0, 0.4),  /* внутренняя тень */
+                inset 10px 10px 30px rgba(255, 255, 255, 0.15);
+            position: relative;
+            overflow: hidden;
+            transition: transform 4s linear;                 /* плавное вращение */
+        }
+
+        /* При наведении на контейнер — луна крутится */
+        .moon-container:hover .moon {
+            transform: rotate(360deg);
+        }
+
+        /* ============================================
+           БЛОК 7: КРАТЕРЫ
+           8 штук, каждая — круг с внутренней тенью
+           для эффекта «впадины».
+           nth-child — задаём размер и позицию каждой
+           ============================================ */
+        .crater {
+            position: absolute;
+            border-radius: 50%;
+            box-shadow:
+                inset 3px 3px 8px rgba(0, 0, 0, 0.6),
+                inset -1px -1px 3px rgba(180, 180, 180, 0.3),
+                1px 1px 2px rgba(0, 0, 0, 0.4);
+        }
+
+        .crater:nth-child(1) { width: 45px; height: 45px; top: 40px;  left: 70px;  background: radial-gradient(circle at 40% 35%, #808080, #505050); }
+        .crater:nth-child(2) { width: 30px; height: 30px; top: 130px; left: 160px; background: radial-gradient(circle at 40% 35%, #808080, #505050); }
+        .crater:nth-child(3) { width: 50px; height: 50px; top: 180px; left: 60px;  background: radial-gradient(circle at 40% 35%, #808080, #505050); }
+        .crater:nth-child(4) { width: 22px; height: 22px; top: 80px;  left: 180px; background: radial-gradient(circle at 40% 35%, #808080, #505050); }
+        .crater:nth-child(5) { width: 28px; height: 28px; top: 100px; left: 40px;  background: radial-gradient(circle at 40% 35%, #808080, #505050); }
+        .crater:nth-child(6) { width: 18px; height: 18px; top: 210px; left: 150px; background: radial-gradient(circle at 40% 35%, #808080, #505050); }
+        .crater:nth-child(7) { width: 35px; height: 35px; top: 20px;  left: 140px; background: radial-gradient(circle at 40% 35%, #808080, #505050); }
+        .crater:nth-child(8) { width: 15px; height: 15px; top: 160px; left: 110px; background: radial-gradient(circle at 40% 35%, #808080, #505050); }
+
+        /* ============================================
+           БЛОК 8: ТЕКСТУРА ПОВЕРХНОСТИ ЛУНЫ
+           Мелкие точки-шероховатости для реализма
+           ============================================ */
+        .surface-texture {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background-image:
+                radial-gradient(circle 1px at 20% 30%, rgba(0,0,0,0.08) 0%, transparent 100%),
+                radial-gradient(circle 1px at 60% 70%, rgba(0,0,0,0.06) 0%, transparent 100%),
+                radial-gradient(circle 1px at 80% 20%, rgba(0,0,0,0.07) 0%, transparent 100%),
+                radial-gradient(circle 1px at 40% 80%, rgba(0,0,0,0.05) 0%, transparent 100%),
+                radial-gradient(circle 1.5px at 70% 50%, rgba(0,0,0,0.06) 0%, transparent 100%);
+            pointer-events: none;
+        }
+
+        /* ============================================
+           БЛОК 9: ОВЕРЛЕЙ (ЗАТЕМНЕНИЕ ФОНА)
+           Появляется при клике на луну.
+           Полупрозрачный чёрный слой на весь экран.
+           ============================================ */
+        .message-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            background: rgba(0, 0, 0, 0.7);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        /* Класс .visible добавляется через JS при клике */
+        .message-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* ============================================
+           БЛОК 10: НАДПИСЬ (КОМИКС-СТИЛЬ)
+           Объёмный текст с тенью, серый фон,
+           анимация появления «pop»
+           ============================================ */
+        .comic-text {
+            font-family: 'Bangers', cursive;
+            font-size: 64px;
+            color: #f0f0f0;
+            text-align: center;
+            line-height: 1.3;
+            padding: 40px 50px;
+            position: relative;
+            text-shadow:
+                3px 3px 0 #888,
+                6px 6px 0 #555,
+                9px 9px 0 #333,
+                0 0 30px rgba(255, 255, 255, 0.4),
+                0 0 60px rgba(200, 200, 200, 0.2);
+            background: radial-gradient(ellipse, rgba(60,60,60,0.95) 0%, rgba(30,30,30,0.95) 60%, transparent 100%);
+            padding: 50px 60px;
+            border-radius: 20px;
+            transform: scale(0) rotate(-10deg);
+            animation: comicPop 0.6s cubic-bezier(0.17, 0.67, 0.29, 1.5) forwards;
+            border: 4px solid #ccc;
+            box-shadow:
+                0 0 20px rgba(255, 255, 255, 0.3),
+                inset 0 0 30px rgba(0, 0, 0, 0.5);
+            letter-spacing: 3px;
+            max-width: 90vw;
+        }
+
+        /* Анимация «вылета» надписи */
+        @keyframes comicPop {
+            0%   { transform: scale(0) rotate(-10deg); opacity: 0; }
+            60%  { transform: scale(1.15) rotate(3deg);  opacity: 1; }
+            100% { transform: scale(1) rotate(0deg);     opacity: 1; }
+        }
+
+        /* ============================================
+           БЛОК 11: ЛУЧИ ВОКРУГ НАДПИСИ
+           16 полосок, расходящихся от центра —
+           эффект «взрыва» из комиксов
+           ============================================ */
+        .burst-lines {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 140%;
+            height: 140%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .burst-line {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 4px;
+            height: 80px;
+            background: #ccc;
+            transform-origin: bottom center;
+            opacity: 0.7;
+        }
+
+        /* ============================================
+           БЛОК 12: КНОПКА ЗАКРЫТИЯ (✕)
+           Правый верхний угол надписи
+           ============================================ */
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 28px;
+            color: #ccc;
+            cursor: pointer;
+            background: none;
+            border: none;
+            font-family: 'Bangers', cursive;
+            transition: transform 0.2s;
+        }
+
+        .close-btn:hover {
+            transform: scale(1.3);
+        }
+
+        /* ============================================
+           БЛОК 13: РАКЕТА
+           .rocket       — контейнер, летит снизу вверх
+           .rocket-body  — корпус
+           .rocket-nose  — нос (треугольник через border)
+           .rocket-window — иллюминатор
+           .rocket-fin   — стабилизатор
+           .rocket-flame  — пламя двигателя
+           @keyframes rocketFly — полёт слева направо
+           @keyframes flicker  — мерцание пламени
+           ============================================ */
+        .rocket {
+            position: absolute;
+            bottom: 12%;
+            left: -150px;
+            width: 120px;
+            height: 40px;
+            animation: rocketFly 4s ease-in-out infinite;
+            z-index: 11;
+        }
+
+        .rocket-body {
+            position: relative;
+            width: 80px;
+            height: 30px;
+            background: linear-gradient(to bottom, #e0e0e0, #888, #555);
+            border-radius: 50% 50% 10% 10%;
+            box-shadow: inset 0 -5px 10px rgba(0,0,0,0.3);
+        }
+
+        .rocket-nose {
+            position: absolute;
+            right: -20px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 0;
+            height: 0;
+            border-top: 10px solid transparent;
+            border-bottom: 10px solid transparent;
+            border-left: 25px solid #aaa;
+        }
+
+        .rocket-window {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #333;
+            border: 2px solid #ccc;
+            border-radius: 50%;
+            top: 50%;
+            left: 30px;
+            transform: translateY(-50%);
+            box-shadow: inset 0 0 3px rgba(255,255,255,0.2);
+        }
+
+        .rocket-fin {
+            position: absolute;
+            bottom: -8px;
+            left: 10px;
+            width: 0;
+            height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-top: 12px solid #777;
+        }
+
+        .rocket-flame {
+            position: absolute;
+            left: -25px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 30px;
+            height: 15px;
+            background: linear-gradient(to left, rgba(255,255,255,0.9), rgba(200,200,200,0.6), transparent);
+            border-radius: 50%;
+            animation: flicker 0.15s ease-in-out infinite alternate;
+        }
+
+        @keyframes rocketFly {
+            0%   { left: -150px; bottom: 12%; opacity: 0; }
+            5%   { opacity: 1; }
+            50%  { bottom: 55%; }
+            95%  { opacity: 1; }
+            100% { left: calc(100% + 150px); bottom: 80%; opacity: 0; }
+        }
+
+        @keyframes flicker {
+            0%   { opacity: 0.6; transform: translateY(-50%) scaleX(0.9); }
+            100% { opacity: 1;   transform: translateY(-50%) scaleX(1.1); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================
+         HTML-БЛОК A: ЗВЁЗДНОЕ ПОЛЕ
+         Пустой div — звёзды создаются в JS (цикл)
+         ============================================ -->
+    <div class="stars" id="stars"></div>
+
+    <!-- ============================================
+         HTML-БЛОК B: ЛУНА
+         Контейнер + круг луны с 8 кратерами
+         и текстурой поверхности
+         ============================================ -->
+    <div class="moon-container" id="moonContainer">
+        <div class="moon">
+            <div class="crater"></div>
+            <div class="crater"></div>
+            <div class="crater"></div>
+            <div class="crater"></div>
+            <div class="crater"></div>
+            <div class="crater"></div>
+            <div class="crater"></div>
+            <div class="crater"></div>
+            <div class="surface-texture"></div>
+        </div>
+    </div>
+
+    <!-- ============================================
+         HTML-БЛОК C: ОВЕРЛЕЙ С НАДПИСЬЮ И РАКЕТОЙ
+         Скрыт по умолчанию. Появляется при клике.
+         Содержит: текст, лучи, кнопку ✕, ракету
+         ============================================ -->
+    <div class="message-overlay" id="overlay">
+        <div class="comic-text" id="comicText">
+            <div class="burst-lines" id="burstLines"></div>
+            FORWARD, TO THE MOON<br>
+            <span style="font-size: 42px; color: #aaa; text-shadow: 2px 2px 0 #555, 4px 4px 0 #333;">HALF A CENTURY LATER</span>
+            <button class="close-btn" id="closeBtn">✕</button>
+        </div>
+        <!-- Ракета -->
+        <div class="rocket" id="rocket">
+            <div class="rocket-flame"></div>
+            <div class="rocket-body">
+                <div class="rocket-nose"></div>
+                <div class="rocket-window"></div>
+                <div class="rocket-fin"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================
+         JAVASCRIPT — ЛОГИКА СТРАНИЦЫ
+         ============================================ -->
+    <script>
+        /*
+         * JS-БЛОК 1: ГЕНЕРАЦИЯ ЗВЁЗД
+         * Создаём 200 div-элементов .star
+         * Каждый — случайная позиция, размер,
+         * скорость мерцания и задержка
+         */
+        const starsContainer = document.getElementById('stars');
+        const starCount = 200;
+
+        for (let i = 0; i < starCount; i++) {
+            const star = document.createElement('div');
+            star.classList.add('star');
+            const size = Math.random() * 3 + 1;           // 1–4px
+            star.style.width = size + 'px';
+            star.style.height = size + 'px';
+            star.style.top = Math.random() * 100 + '%';
+            star.style.left = Math.random() * 100 + '%';
+            star.style.setProperty('--duration', (Math.random() * 3 + 1) + 's');
+            star.style.animationDelay = Math.random() * 3 + 's';
+            starsContainer.appendChild(star);
+        }
+
+        /*
+         * JS-БЛОК 2: ЛУЧИ ВОКРУГ НАДПИСИ
+         * Создаём 16 полосок, повёрнутых
+         * каждые 22.5° (360 / 16)
+         */
+        const burstLines = document.getElementById('burstLines');
+        for (let i = 0; i < 16; i++) {
+            const line = document.createElement('div');
+            line.classList.add('burst-line');
+            line.style.transform = `rotate(${i * 22.5}deg) translateY(-120px)`;
+            burstLines.appendChild(line);
+        }
+
+        /*
+         * JS-БЛОК 3: ОБРАБОТКА КЛИКОВ
+         * 1. Клик на луну  → показать оверлей
+         * 2. Клик на ✕     → скрыть оверлей
+         * 3. Клик на фон   → тоже скрыть
+         */
+        const moonContainer = document.getElementById('moonContainer');
+        const overlay = document.getElementById('overlay');
+        const comicText = document.getElementById('comicText');
+        const closeBtn = document.getElementById('closeBtn');
+
+        // Клик по луне — показываем надпись
+        moonContainer.addEventListener('click', () => {
+            overlay.classList.add('visible');
+            // Перезапускаем анимацию появления
+            comicText.style.animation = 'none';
+            void comicText.offsetWidth;   // «магический» reflow для перезапуска
+            comicText.style.animation = 'comicPop 0.6s cubic-bezier(0.17, 0.67, 0.29, 1.5) forwards';
+        });
+
+        // Кнопка ✕ — скрываем
+        closeBtn.addEventListener('click', () => {
+            overlay.classList.remove('visible');
+        });
+
+        // Клик по тёмному фону — тоже скрываем
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) {
+                overlay.classList.remove('visible');
+            }
+        });
+    </script>
+</body>
+</html>
